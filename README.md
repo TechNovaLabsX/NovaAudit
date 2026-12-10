@@ -39,6 +39,8 @@ Run the automated checks with `python -m unittest -v`.
 
 ## Browser workspace
 
+[Download the two-page Word quick-start guide](docs/Security%20Check.docx?raw=true).
+
 From this repository, run the static page on loopback:
 
 ```sh
