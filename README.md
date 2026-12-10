@@ -1,6 +1,6 @@
-# NovaAudit
+# Security Check
 
-An offline, read-only defensive audit CLI by TechNova Labs. Use it on files you own or are authorized to review. It does not connect to hosts, execute inputs, scan networks, identify exploitability, or include payloads.
+An offline, read-only defensive audit CLI by TechNova Labs. The GitHub repository is named NovaAudit. Use it on files you own or are authorized to review. It does not connect to hosts, execute inputs, scan networks, identify exploitability, or include payloads.
 
 | Module | What it reports |
 | --- | --- |
