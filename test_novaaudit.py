@@ -6,7 +6,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from novaaudit import config_audit, integrity_audit, local_bytes, log_audit
+from novaaudit import config_audit, integrity_audit, local_bytes, log_audit, response_headers
 
 
 class Audits(unittest.TestCase):
@@ -45,6 +45,25 @@ class Audits(unittest.TestCase):
         out = log_audit(p)
         self.assertEqual((out["total"], out["invalid"], out["counts"]["info"], out["counts"]["other"]), (4,2,1,1))
         self.assertNotIn("synthetic-hidden", json.dumps(out))
+
+    def test_saved_response_headers(self):
+        raw = {"https": True, "headers": {"Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+               "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": "max-age=3600",
+               "Set-Cookie": "synthetic-secret"}}
+        out = response_headers(self.sample(json.dumps(raw).encode()))
+        states = {check["check"]: check["state"] for check in out["checks"]}
+        self.assertEqual(states["Content Security Policy"], "pass")
+        self.assertEqual(states["HTTPS persistence"], "pass")
+        self.assertEqual(states["Referrer privacy"], "review")
+        self.assertNotIn("synthetic-secret", json.dumps(out))
+
+    def test_report_only_and_duplicate_header(self):
+        path = self.sample(b'{"https":false,"headers":{"Content-Security-Policy-Report-Only":"default-src self"}}')
+        states = {c["check"]:c["state"] for c in response_headers(path)["checks"]}
+        self.assertEqual(states["Content Security Policy"],"review")
+        self.assertEqual(states["HTTPS persistence"],"not_applicable")
+        path = self.sample(b'{"https":true,"headers":{"Foo":"a","foo":"b"}}')
+        with self.assertRaises(ValueError): response_headers(path)
 
     def test_cli_exit_codes(self):
         p = self.sample(b"synthetic")
