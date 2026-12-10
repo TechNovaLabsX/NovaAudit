@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Security Check · Header Review</title><link rel="stylesheet" href="./style.css"><script defer src="./policy.js"></script><script defer src="./app.js"></script></head>
+<body><main><header><p class="eyebrow"><span aria-hidden="true">◆</span> TECHNOVA LABS / DEFENSIVE TOOLKIT</p><h1>Security Check</h1><p>Review a response header snapshot, then compare it after a change.</p></header>
+<div class="workspace"><section class="panel" aria-labelledby="intake"><p class="eyebrow">01 / INPUT</p><h2 id="intake">Response snapshot</h2><p>Paste one authorized, sanitized response header block. No URL or response body.</p>
+<label for="transport">How was it captured?</label><select id="transport"><option value="unknown">Unknown transport</option><option value="https">HTTPS</option><option value="http">HTTP</option></select>
+<label for="headers">Response headers</label><textarea id="headers" spellcheck="false" maxlength="32768" placeholder="Content-Security-Policy: default-src 'self'"></textarea>
+<div class="buttons"><button id="review" class="primary">Review snapshot</button><button id="example">Load example</button><button id="clear">Clear all</button></div>
+<p class="small">Runs in this tab. Nothing is sent or saved automatically.</p><p role="status" id="notice"></p></section>
+<section class="panel" aria-labelledby="result"><p class="eyebrow">02 / FINDINGS</p><h2 id="result">Configuration review</h2><p>These observations do not test application vulnerabilities or prove a policy is effective.</p>
+<div id="summary" aria-live="polite">Review a snapshot to see seven configuration signals.</div><ul id="results"></ul>
+<div class="buttons"><button disabled id="pin">Set as baseline</button><button disabled id="export">Save JSON report</button></div>
+<h3>Baseline changes</h3><p id="comparison">No baseline set. A baseline stays in memory until you clear or close the page.</p><ul id="changes"></ul>
+</section></div><footer>Read-only evidence review · No target probing · No account required</footer></main></body></html>

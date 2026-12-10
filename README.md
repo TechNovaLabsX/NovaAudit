@@ -36,3 +36,21 @@ The header report returns seven configuration signals with pass, review or not-a
 novaaudit.py uses bounded reads, separates config, integrity, logs and header rules, and formats JSON without copying original header values. test_novaaudit.py covers mismatches, invalid inputs, symlinks and output privacy.
 
 Run the automated checks with `python -m unittest -v`.
+
+## Browser workspace
+
+From this repository, run the static page on loopback:
+
+```sh
+python -m http.server 8080 --bind 127.0.0.1 --directory web
+```
+
+Open http://127.0.0.1:8080 and choose **Load example**. The fictional fixture shows **7 observed · 0 for review · 0 not assessed**. Choose **Set as baseline**, replace the example's `nosniff` value with `other`, and review again. The comparison shows **MIME sniffing: Observed → Review**. Export the JSON report if you need to keep the summary; **Clear all** removes the input, comparison and results from the page.
+
+![Desktop browser workspace running the built-in sample](docs/header-review-1280.webp)
+
+[View the captured phone layout](docs/header-review-390.webp)
+
+The browser workflow accepts one manually supplied response block, at most 32,768 characters. It makes no target requests, needs no account, contains no analytics and keeps the baseline only in memory. The exported report contains fixed signal names, states, guidance and status changes, not raw header values. Still, remove cookies, tokens, identifiers and private URLs before pasting. This tool does not validate certificates, verify authentication, or assess policy effectiveness. “Observed” means a reviewed pattern was present; “Review” includes missing, unsupported, or ambiguous values. For example, [report-only CSP does not enforce a policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy-Report-Only), and [default-src does not stand in for frame-ancestors](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors). Status changes are not full diffs of policy values. The CLI keeps its separate JSON snapshot input format.
+
+The UI separates rendering and export (`web/app.js`) from bounded parsing, seven checks and baseline comparison (`web/policy.js`). Run `node tests/web-policy.cjs` for browser-independent policy tests. With the Python Playwright package and Chromium installed, run `python tests/web-ui.py` (set `CHROMIUM_PATH` to use a system executable). Browser tests exercise responsive layouts, the example, change detection, clearing, redaction and zero requests after loading the page.
