@@ -4,7 +4,7 @@ const RULES = [
   ['transport','HTTPS provenance','Record whether the response was obtained over HTTPS.'],
   ['hsts','Strict Transport Security','Review HSTS on the HTTPS origin; confirm rollout compatibility before enabling it.'],
   ['csp','Content Security Policy','Review the enforced policy and its directives against the application’s needs. Report-only is not an enforcement policy.'],
-  ['frames','Framing policy','Review enforced frame-ancestors or an unambiguous X-Frame-Options value.'],
+  ['frames','Framing policy','Review enforced frame-ancestors first. An X-Frame-Options signal is only used if no enforced frame-ancestors directive was observed.'],
   ['mime','MIME sniffing','Review X-Content-Type-Options: nosniff.'],
   ['referrer','Referrer handling','Set an explicit referrer policy suitable for the application and its users.'],
   ['permissions','Browser feature policy','Review Permissions-Policy for features the application does not use.']
@@ -38,16 +38,25 @@ function reviewSnapshot(input, transport) {
   const single = n => get(n).length === 1 ? get(n)[0] : '';
   const csp = get('content-security-policy');
   const cspObserved = csp.some(v => v.split(';').some(d => /^(?:default-src|script-src|style-src|object-src|base-uri|form-action|frame-ancestors|connect-src|img-src)(?:[ \t]+\S.*)$/.test(d.trim())));
-  const frame = csp.some(v => v.split(';').some(d => /^frame-ancestors[ \t]+(?:'none'|'self')$/.test(d.trim())));
+  // Each serialized policy uses its first occurrence of a directive. Iterate
+  // comma-separated policies independently; do not count report-only policies.
+  const ancestors = csp.flatMap(v => v.split(',')).map(policy =>
+    policy.split(';').map(d => d.trim()).find(d => /^frame-ancestors(?:[ \t]|$)/.test(d))
+  ).filter(x => x !== undefined);
+  const frame = ancestors.some(d => /^frame-ancestors[ \t]+(?:'none'|'self')$/.test(d));
+  const frameLegacy = ancestors.length === 0 && /^(deny|sameorigin)$/.test(single('x-frame-options'));
   const hsts = single('strict-transport-security').split(';').map(s => s.trim());
   const ages = hsts.filter(x => /^max-age(?:[ \t=]|$)/.test(x));
   const positive = ages.length === 1 && /^max-age[ \t]*=[ \t]*0*[1-9]\d*$/.test(ages[0]);
-  const referrer = single('referrer-policy').split(',').at(-1)?.trim();
+  // The last recognized policy wins, not necessarily the last header token.
+  const knownReferrers = new Set(['no-referrer','no-referrer-when-downgrade','same-origin','origin',
+    'strict-origin','origin-when-cross-origin','strict-origin-when-cross-origin','unsafe-url']);
+  const referrer = get('referrer-policy').flatMap(v => v.split(',')).map(v => v.trim()).filter(v => knownReferrers.has(v)).at(-1);
   const states = [
     transport === 'unknown' ? 'not-assessed' : transport === 'https' ? 'observed' : 'review',
     transport !== 'https' ? 'not-assessed' : positive ? 'observed' : 'review',
     cspObserved ? 'observed' : 'review',
-    frame || /^(deny|sameorigin)$/.test(single('x-frame-options')) ? 'observed' : 'review',
+    frame || frameLegacy ? 'observed' : 'review',
     single('x-content-type-options') === 'nosniff' ? 'observed' : 'review',
     ['no-referrer','same-origin','strict-origin','strict-origin-when-cross-origin'].includes(referrer) ? 'observed' : 'review',
     /^[a-z][a-z0-9-]*[ \t]*=[ \t]*\(/.test(single('permissions-policy')) ? 'observed' : 'review'
